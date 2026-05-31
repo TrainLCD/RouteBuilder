@@ -7,8 +7,8 @@ import type { Route } from '../lib/data';
 import { buildSampleRoutes } from '../lib/data/sample-routes';
 import { stationLabel } from '../lib/i18n';
 import { summarizeRoute } from '../lib/route-utils';
+import { todayIso, defaultLang, sanitizeRoutes } from '../lib/app-utils';
 import { useLocalStorage } from '../lib/hooks/useLocalStorage';
-import { useTweaks } from '../lib/hooks/useTweaks';
 import { useDataStore } from '../lib/hooks/useDataStore';
 import { useAllRoutesData } from '../lib/hooks/useRouteData';
 import { Icon } from './ui/Icon';
@@ -17,7 +17,6 @@ import { Builder, type SearchPayload } from './Builder';
 import { ExportPanel } from './ExportPanel';
 import { SearchSheet, type PickOptions } from './SearchSheet';
 import { RouteColorPicker } from './RouteColorPicker';
-import { TweakButton, TweakRadio, TweakSection, TweaksPanel } from './TweaksPanel';
 
 // NOTE: AI route generation (NLSheet + lib/ai.ts) is wired but the entry
 // points are hidden until the feature ships. To re-enable, restore the
@@ -27,43 +26,19 @@ type View = 'routes' | 'builder' | 'export';
 
 type Toast = { id: string; msg: string };
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /**
- * Coerce values from localStorage to the current `Route[]` shape. Anything
- * malformed or with non-numeric station entries is dropped. Pairs with the
- * versioned localStorage key (`route-builder/routes-v2`) — older shapes from
- * earlier prototypes live under the old key and never reach here.
+ * Root React component that provides the route-builder user interface.
+ *
+ * Manages persisted routes, active selection, search/toast state, and the handlers
+ * for creating, updating, deleting, and editing routes. Composes the main UI
+ * regions (rail, top bar, body/builder/export panels, bottom navigation) and
+ * renders the station search sheet and transient toasts.
+ *
+ * @returns The component's rendered JSX tree for the route-builder application
  */
-function sanitizeRoutes(value: unknown): Route[] {
-  if (!Array.isArray(value)) return [];
-  const out: Route[] = [];
-  for (const r of value) {
-    if (!r || typeof r !== 'object') continue;
-    const stations = (r as Route).stations;
-    if (!Array.isArray(stations)) continue;
-    if (!stations.every((s) => typeof s === 'number' && Number.isFinite(s))) continue;
-    // `passing` is optional. Keep only ids that are also in `stations`;
-    // anything malformed or empty: drop the field (treat as all-stop).
-    const rawPassing = (r as Route).passing;
-    let passing: number[] | undefined;
-    if (Array.isArray(rawPassing)) {
-      const stationSet = new Set(stations);
-      const cleaned = rawPassing.filter(
-        (s): s is number => typeof s === 'number' && Number.isFinite(s) && stationSet.has(s),
-      );
-      if (cleaned.length > 0) passing = cleaned;
-    }
-    out.push({ ...(r as Route), stations, passing });
-  }
-  return out;
-}
-
 export function App() {
-  const { tweaks, setTweak } = useTweaks();
-  const lang = tweaks.lang;
+  const lang = defaultLang();
 
   const [routes, setRoutes] = useLocalStorage<Route[]>(
     'route-builder/routes-v2',
@@ -101,10 +76,6 @@ export function App() {
     setToasts((t) => [...t, { id, msg }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2800);
   }, []);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', tweaks.theme);
-  }, [tweaks.theme]);
 
   const updateRoute = useCallback(
     (next: Route) => {
@@ -348,7 +319,7 @@ export function App() {
         route={activeRoute}
         onChange={updateRoute}
         lang={lang}
-        density={tweaks.density}
+        density="comfortable"
         onOpenSearch={(payload) => setSearch(payload)}
         onToast={pushToast}
       />
@@ -404,62 +375,6 @@ export function App() {
             : lang === 'en' ? 'Add station' : '駅を追加'
         }
       />
-      <TweaksPanel title="Tweaks">
-        <TweakSection title={lang === 'en' ? 'Appearance' : '見た目'}>
-          <TweakRadio
-            label={lang === 'en' ? 'Theme' : 'テーマ'}
-            value={tweaks.theme}
-            onChange={(v) => setTweak('theme', v)}
-            options={[
-              { value: 'light', label: lang === 'en' ? 'Light' : 'ライト' },
-              { value: 'dark', label: lang === 'en' ? 'Dark' : 'ダーク' },
-            ]}
-          />
-          <TweakRadio
-            label={lang === 'en' ? 'Language' : '言語'}
-            value={tweaks.lang}
-            onChange={(v) => setTweak('lang', v)}
-            options={[
-              { value: 'ja', label: '日本語' },
-              { value: 'en', label: 'English' },
-            ]}
-          />
-          <TweakRadio
-            label={lang === 'en' ? 'Density' : '情報密度'}
-            value={tweaks.density}
-            onChange={(v) => setTweak('density', v)}
-            options={[
-              { value: 'compact', label: lang === 'en' ? 'Compact' : '簡潔' },
-              { value: 'comfortable', label: lang === 'en' ? 'Comfortable' : '標準' },
-            ]}
-          />
-        </TweakSection>
-        <TweakSection title={lang === 'en' ? 'Demo' : 'デモ'}>
-          <TweakButton
-            label={lang === 'en' ? 'Reset sample routes' : 'サンプルを再生成'}
-            onClick={() => {
-              void (async () => {
-                const samples = await buildSampleRoutes();
-                setRoutes(samples);
-                setActiveId(null);
-                setView('routes');
-              })();
-            }}
-          />
-        </TweakSection>
-        <TweakSection title={lang === 'en' ? 'About' : 'プロジェクトについて'}>
-          <a
-            className="btn btn-sm"
-            href="https://github.com/TrainLCD/RouteBuilder"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ width: '100%', justifyContent: 'flex-start' }}
-          >
-            <Icon name="link" />GitHub
-          </a>
-        </TweakSection>
-      </TweaksPanel>
-
       {toasts.length > 0 && (
         <div className="toast-wrap">
           {toasts.map((t) => (
