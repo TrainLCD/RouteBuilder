@@ -5,10 +5,9 @@ import { getCachedLine } from '../lib/api/cache';
 import type { StationId } from '../lib/api/types';
 import type { Route } from '../lib/data';
 import { buildSampleRoutes } from '../lib/data/sample-routes';
-import { stationLabel } from '../lib/i18n';
+import { stationLabel, type Lang } from '../lib/i18n';
 import { summarizeRoute } from '../lib/route-utils';
 import { useLocalStorage } from '../lib/hooks/useLocalStorage';
-import { useTweaks } from '../lib/hooks/useTweaks';
 import { useDataStore } from '../lib/hooks/useDataStore';
 import { useAllRoutesData } from '../lib/hooks/useRouteData';
 import { Icon } from './ui/Icon';
@@ -17,7 +16,6 @@ import { Builder, type SearchPayload } from './Builder';
 import { ExportPanel } from './ExportPanel';
 import { SearchSheet, type PickOptions } from './SearchSheet';
 import { RouteColorPicker } from './RouteColorPicker';
-import { TweakButton, TweakRadio, TweakSection, TweaksPanel } from './TweaksPanel';
 
 // NOTE: AI route generation (NLSheet + lib/ai.ts) is wired but the entry
 // points are hidden until the feature ships. To re-enable, restore the
@@ -29,6 +27,10 @@ type Toast = { id: string; msg: string };
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+function defaultLang(): Lang {
+  return 'ja';
 }
 
 /**
@@ -62,8 +64,7 @@ function sanitizeRoutes(value: unknown): Route[] {
 }
 
 export function App() {
-  const { tweaks, setTweak } = useTweaks();
-  const lang = tweaks.lang;
+  const lang = defaultLang();
 
   const [routes, setRoutes] = useLocalStorage<Route[]>(
     'route-builder/routes-v2',
@@ -101,10 +102,6 @@ export function App() {
     setToasts((t) => [...t, { id, msg }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2800);
   }, []);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', tweaks.theme);
-  }, [tweaks.theme]);
 
   const updateRoute = useCallback(
     (next: Route) => {
@@ -348,7 +345,7 @@ export function App() {
         route={activeRoute}
         onChange={updateRoute}
         lang={lang}
-        density={tweaks.density}
+        density="comfortable"
         onOpenSearch={(payload) => setSearch(payload)}
         onToast={pushToast}
       />
@@ -404,62 +401,6 @@ export function App() {
             : lang === 'en' ? 'Add station' : '駅を追加'
         }
       />
-      <TweaksPanel title="Tweaks">
-        <TweakSection title={lang === 'en' ? 'Appearance' : '見た目'}>
-          <TweakRadio
-            label={lang === 'en' ? 'Theme' : 'テーマ'}
-            value={tweaks.theme}
-            onChange={(v) => setTweak('theme', v)}
-            options={[
-              { value: 'light', label: lang === 'en' ? 'Light' : 'ライト' },
-              { value: 'dark', label: lang === 'en' ? 'Dark' : 'ダーク' },
-            ]}
-          />
-          <TweakRadio
-            label={lang === 'en' ? 'Language' : '言語'}
-            value={tweaks.lang}
-            onChange={(v) => setTweak('lang', v)}
-            options={[
-              { value: 'ja', label: '日本語' },
-              { value: 'en', label: 'English' },
-            ]}
-          />
-          <TweakRadio
-            label={lang === 'en' ? 'Density' : '情報密度'}
-            value={tweaks.density}
-            onChange={(v) => setTweak('density', v)}
-            options={[
-              { value: 'compact', label: lang === 'en' ? 'Compact' : '簡潔' },
-              { value: 'comfortable', label: lang === 'en' ? 'Comfortable' : '標準' },
-            ]}
-          />
-        </TweakSection>
-        <TweakSection title={lang === 'en' ? 'Demo' : 'デモ'}>
-          <TweakButton
-            label={lang === 'en' ? 'Reset sample routes' : 'サンプルを再生成'}
-            onClick={() => {
-              void (async () => {
-                const samples = await buildSampleRoutes();
-                setRoutes(samples);
-                setActiveId(null);
-                setView('routes');
-              })();
-            }}
-          />
-        </TweakSection>
-        <TweakSection title={lang === 'en' ? 'About' : 'プロジェクトについて'}>
-          <a
-            className="btn btn-sm"
-            href="https://github.com/TrainLCD/RouteBuilder"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ width: '100%', justifyContent: 'flex-start' }}
-          >
-            <Icon name="link" />GitHub
-          </a>
-        </TweakSection>
-      </TweaksPanel>
-
       {toasts.length > 0 && (
         <div className="toast-wrap">
           {toasts.map((t) => (

@@ -9,7 +9,6 @@ A web companion to the [TrainLCD](https://github.com/TrainLCD/MobileApp) iOS / A
 - **Automatic gap-filling** via BFS shortest path when a station is removed mid-route
 - **AI route generation** (stubbed; pluggable for Claude API) from natural-language prompts
 - **Drag-and-drop reordering** with drop validation so the route stays connected
-- **Light / dark theme**, **JP / EN** locale, **density** toggle (a "Tweaks" panel)
 - **Deep link export** matching the upcoming TrainLCD `sids=` spec ([TrainLCD/MobileApp#6002](https://github.com/TrainLCD/MobileApp/issues/6002)), with QR code generated via [`qrcode`](https://www.npmjs.com/package/qrcode)
 - **Canary release toggle** that switches the deep link scheme from `trainlcd://` to `trainlcd-canary://`
 
@@ -34,7 +33,7 @@ apps/
     ├── lib/
     │   ├── api/                 # Client-side fetch wrapper, DataLoader, in-memory cache
     │   ├── data/                # Routing / adjacency / BFS / sample routes
-    │   ├── hooks/               # useLocalStorage, useDataStore, useTweaks, ...
+    │   ├── hooks/               # useLocalStorage, useDataStore, ...
     │   ├── server/              # BFF-only: upstream GraphQL client, SwrCache, split-retry
     │   ├── deeplink.ts          # Deep link URL builder
     │   ├── i18n.ts, route-utils.ts, ai.ts
