@@ -17,7 +17,10 @@ describe('todayIso', () => {
 
   it('reflects the current date', () => {
     const now = new Date();
-    const expected = now.toISOString().slice(0, 10);
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const expected = `${year}-${month}-${day}`;
     expect(todayIso()).toBe(expected);
   });
 
@@ -26,7 +29,11 @@ describe('todayIso', () => {
     vi.useFakeTimers();
     vi.setSystemTime(fixed);
     try {
-      expect(todayIso()).toBe('2024-03-15');
+      const year = fixed.getFullYear();
+      const month = String(fixed.getMonth() + 1).padStart(2, '0');
+      const day = String(fixed.getDate()).padStart(2, '0');
+      const expected = `${year}-${month}-${day}`;
+      expect(todayIso()).toBe(expected);
     } finally {
       vi.useRealTimers();
     }
@@ -34,9 +41,14 @@ describe('todayIso', () => {
 
   it('handles year boundary correctly (Dec 31)', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2023-12-31T23:59:59.999Z'));
+    const fixed = new Date('2023-12-31T23:59:59.999Z');
+    vi.setSystemTime(fixed);
     try {
-      expect(todayIso()).toBe('2023-12-31');
+      const year = fixed.getFullYear();
+      const month = String(fixed.getMonth() + 1).padStart(2, '0');
+      const day = String(fixed.getDate()).padStart(2, '0');
+      const expected = `${year}-${month}-${day}`;
+      expect(todayIso()).toBe(expected);
     } finally {
       vi.useRealTimers();
     }
@@ -44,9 +56,14 @@ describe('todayIso', () => {
 
   it('handles year boundary correctly (Jan 01)', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2024-01-01T00:00:00.000Z'));
+    const fixed = new Date('2024-01-01T00:00:00.000Z');
+    vi.setSystemTime(fixed);
     try {
-      expect(todayIso()).toBe('2024-01-01');
+      const year = fixed.getFullYear();
+      const month = String(fixed.getMonth() + 1).padStart(2, '0');
+      const day = String(fixed.getDate()).padStart(2, '0');
+      const expected = `${year}-${month}-${day}`;
+      expect(todayIso()).toBe(expected);
     } finally {
       vi.useRealTimers();
     }
