@@ -25,19 +25,36 @@ type View = 'routes' | 'builder' | 'export';
 
 type Toast = { id: string; msg: string };
 
+/**
+ * Get the current date as an ISO `YYYY-MM-DD` string.
+ *
+ * @returns The current date in `YYYY-MM-DD` ISO format.
+ */
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/**
+ * Provides the default UI language code.
+ *
+ * @returns `'ja'` — the default UI language code
+ */
 function defaultLang(): Lang {
   return 'ja';
 }
 
 /**
- * Coerce values from localStorage to the current `Route[]` shape. Anything
- * malformed or with non-numeric station entries is dropped. Pairs with the
- * versioned localStorage key (`route-builder/routes-v2`) — older shapes from
- * earlier prototypes live under the old key and never reach here.
+ * Convert arbitrary persisted data into a cleaned list of route records.
+ *
+ * Malformed entries are omitted. Each returned route is guaranteed to have a
+ * `stations` array of numeric station ids; an optional `passing` array is
+ * retained only when it contains one or more numeric ids that also appear in
+ * the route's `stations`. Other properties from the original object are
+ * preserved on kept routes.
+ *
+ * @param value - Raw persisted value (for example, from localStorage)
+ * @returns A sanitized array of routes; entries that do not meet the shape
+ *          requirements are dropped
  */
 function sanitizeRoutes(value: unknown): Route[] {
   if (!Array.isArray(value)) return [];
@@ -63,6 +80,16 @@ function sanitizeRoutes(value: unknown): Route[] {
   return out;
 }
 
+/**
+ * Root React component that provides the route-builder user interface.
+ *
+ * Manages persisted routes, active selection, search/toast state, and the handlers
+ * for creating, updating, deleting, and editing routes. Composes the main UI
+ * regions (rail, top bar, body/builder/export panels, bottom navigation) and
+ * renders the station search sheet and transient toasts.
+ *
+ * @returns The component's rendered JSX tree for the route-builder application
+ */
 export function App() {
   const lang = defaultLang();
 
